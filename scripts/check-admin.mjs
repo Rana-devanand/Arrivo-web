@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   chargeTypeLabel,
+  devicePlatformLabel,
+  looksLikePushToken,
+  parseAdminDevices,
+  parsePushResult,
+  parseMealTestResult,
+  parsePlaceTestResult,
+  seenAgo,
+  validatePushTest,
   countryFlag,
   countryName,
   filterNotifications,
@@ -280,4 +288,54 @@ test("filterPayments narrows by where a payment stands and by words", () => {
   assert.deepEqual(filterPayments(list, "$49", "").map((p) => p.id), ["pay_3"]);
   assert.deepEqual(filterPayments(list, "renewal", "refunded").map((p) => p.id), ["pay_3"]);
   assert.equal(filterPayments(list, "nobody", "").length, 0);
+});
+
+test("parseAdminDevices keeps id, kind and time, and reads whether push is on", () => {
+  const r = parseAdminDevices({ pushEnabled: true, devices: [{ id: "d1", platform: "ios", updatedAt: "2026-12-01T10:00:00Z", pushToken: "never" }, { id: "d2", platform: "odd" }, "bad", { platform: "ios" }] });
+  assert.equal(r.pushEnabled, true);
+  assert.deepEqual(r.devices.map((d) => [d.id, d.platform]), [["d1", "ios"], ["d2", "android"]]);
+  assert.equal(JSON.stringify(r).includes("never"), false);
+  assert.equal(parseAdminDevices({ devices: [] }).pushEnabled, false);
+  assert.equal(parseAdminDevices({}), null);
+});
+
+test("parsePlaceTestResult reads the title, phones and picture", () => {
+  assert.deepEqual(parsePlaceTestResult({ title: "Taj Mahal", phones: 1, hasImage: true }), { title: "Taj Mahal", phones: 1, hasImage: true });
+  assert.deepEqual(parsePlaceTestResult({ title: "X" }), { title: "X", phones: 0, hasImage: false });
+  assert.equal(parsePlaceTestResult({}), null);
+});
+
+test("parseMealTestResult reads the meal, phones and contacts", () => {
+  assert.deepEqual(parseMealTestResult({ meal: "lunch", phones: 1, contacts: 2, journeyId: "x" }), { meal: "lunch", phones: 1, contacts: 2 });
+  assert.deepEqual(parseMealTestResult({ meal: "dinner" }), { meal: "dinner", phones: 0, contacts: 0 });
+  assert.equal(parseMealTestResult({}), null);
+});
+
+test("parsePushResult reads the counts", () => {
+  assert.deepEqual(parsePushResult({ attempted: 2, rejected: 1 }), { attempted: 2, rejected: 1 });
+  assert.deepEqual(parsePushResult({ attempted: 1 }), { attempted: 1, rejected: 0 });
+  assert.equal(parsePushResult({}), null);
+});
+
+test("validatePushTest asks for a person or token, a title and a message within the limits", () => {
+  const ok = { mode: "person", userId: "u1", token: "", title: "Hi", body: "There" };
+  assert.equal(validatePushTest(ok), null);
+  assert.equal(validatePushTest({ ...ok, userId: "" }), "Choose a person first.");
+  assert.equal(validatePushTest({ ...ok, mode: "token", token: "short" }), "That does not look like a push token.");
+  assert.equal(validatePushTest({ ...ok, mode: "token", token: "abc123_abc123_abc123:xyz" }), null);
+  assert.equal(validatePushTest({ ...ok, title: "  " }), "Write a title.");
+  assert.match(validatePushTest({ ...ok, title: "x".repeat(61) }), /60/);
+  assert.equal(validatePushTest({ ...ok, body: "" }), "Write a message.");
+  assert.match(validatePushTest({ ...ok, body: "x".repeat(201) }), /200/);
+  assert.equal(looksLikePushToken("has space in it 1234567890"), false);
+});
+
+test("devicePlatformLabel and seenAgo use plain words", () => {
+  assert.equal(devicePlatformLabel("ios"), "iPhone");
+  const now = Date.parse("2026-12-05T12:00:00Z");
+  assert.equal(seenAgo("2026-12-05T11:59:40Z", now), "Last seen just now");
+  assert.equal(seenAgo("2026-12-05T11:30:00Z", now), "Last seen 30 min ago");
+  assert.equal(seenAgo("2026-12-05T06:00:00Z", now), "Last seen 6 h ago");
+  assert.equal(seenAgo("2026-12-01T12:00:00Z", now), "Last seen 4 days ago");
+  assert.equal(seenAgo("nope", now), "Last seen unknown");
 });

@@ -11,12 +11,12 @@ import { Section } from "@/components/ui/Section";
 import { Timeline } from "@/components/ui/Timeline";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { PageHero } from "@/components/sections/PageHero";
-import { PricingPlans } from "@/components/sections/PricingPlans";
+import { PassPlans } from "@/components/sections/PassPlans";
 
 export const metadata: Metadata = buildMetadata({
   title: "Pricing",
   description:
-    "Arrivo Free covers one trusted contact. Arrivo Plus adds up to ten contacts and a Family household, paid monthly, every 6 months or yearly. Cancel any time.",
+    "Arrivo gives you free journeys every month. Buy a pack of journeys or a single journey with one payment, no renewal.",
   path: "/pricing",
 });
 
@@ -29,13 +29,13 @@ export default function PricingPage() {
       <PriceEstimateProvider>
         <Section
           id="plans"
-          title="Choose your plan"
-          intro="Prices are in US dollars and include taxes. See an estimate in your own currency. You can change or cancel at any time."
+          title="Choose your journeys"
+          intro="Prices are in US dollars and include taxes. See an estimate in your own currency. Pay once, no renewal."
           aside={<EstimatePicker />}
         >
           {/* The ticket in the address is read in the browser, so the rest of the page stays static. */}
           <Suspense fallback={<div className="min-h-[40rem]" aria-hidden="true" />}>
-            <PricingPlans />
+            <PassPlans />
           </Suspense>
         </Section>
       </PriceEstimateProvider>

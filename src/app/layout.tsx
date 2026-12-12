@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Libre_Baskerville, Plus_Jakarta_Sans } from "next/font/google";
 import { siteConfig } from "@/config/site";
 import { organizationJsonLd } from "@/lib/json-ld";
+import { AuthCodeForward } from "@/components/layout/AuthCodeForward";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { HideInAccount } from "@/components/layout/HideInAccount";
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <style>{"#page-loader{display:none}"}</style>
         </noscript>
         <JsonLd data={organizationJsonLd} />
+        <AuthCodeForward />
         <HideInAccount>
           <Header />
         </HideInAccount>

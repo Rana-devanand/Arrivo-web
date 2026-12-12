@@ -369,3 +369,90 @@ export function filterNotifications(list: readonly AdminNotification[], query: s
     return words.every((w) => hay.includes(w));
   });
 }
+
+export type AdminDeviceRow = { id: string; platform: "ios" | "android" | "web"; updatedAt: string };
+
+/** `GET /v1/admin/users/:id/devices`: the phones a person registered for push. The server never sends the token. */
+export function parseAdminDevices(json: unknown): { pushEnabled: boolean; devices: AdminDeviceRow[] } | null {
+  const j = record(json);
+  if (!j || !Array.isArray(j.devices)) return null;
+  const devices: AdminDeviceRow[] = [];
+  for (const raw of j.devices) {
+    const d = record(raw);
+    if (!d || typeof d.id !== "string") continue;
+    const platform = d.platform === "ios" || d.platform === "web" ? d.platform : "android";
+    devices.push({ id: d.id, platform, updatedAt: text(d.updatedAt) });
+  }
+  return { pushEnabled: j.pushEnabled === true, devices };
+}
+
+/** `POST /v1/admin/push-test`: how many phones were tried and how many Firebase turned away. */
+export function parsePushResult(json: unknown): { attempted: number; rejected: number } | null {
+  const j = record(json);
+  if (!j || !isNumber(j.attempted)) return null;
+  return { attempted: count(j.attempted), rejected: count(j.rejected) };
+}
+
+export type MealName = "breakfast" | "lunch" | "dinner";
+export const MEAL_CHOICES: { value: MealName | ""; label: string }[] = [
+  { value: "", label: "By their local time" },
+  { value: "breakfast", label: "Breakfast" },
+  { value: "lunch", label: "Lunch" },
+  { value: "dinner", label: "Dinner" },
+];
+
+/** `POST /v1/admin/meal-test`: which meal was asked, how many phones got it and how many contacts will hear the answer. */
+export function parseMealTestResult(json: unknown): { meal: string; phones: number; contacts: number } | null {
+  const j = record(json);
+  if (!j || typeof j.meal !== "string") return null;
+  return { meal: j.meal, phones: count(j.phones), contacts: count(j.contacts) };
+}
+
+/** `POST /v1/admin/place-test`: the article used, how many phones got it and whether it has a picture. */
+export function parsePlaceTestResult(json: unknown): { title: string; phones: number; hasImage: boolean } | null {
+  const j = record(json);
+  if (!j || typeof j.title !== "string") return null;
+  return { title: j.title, phones: count(j.phones), hasImage: j.hasImage === true };
+}
+
+export const PLACE_SAMPLES = ["Taj Mahal", "Red Fort", "India Gate", "Gateway of India", "Golden Temple", "Hawa Mahal"];
+
+export const PUSH_TITLE_MAX = 60;
+export const PUSH_BODY_MAX = 200;
+
+/** A pasted push token looks like letters, digits and : . _ - with no spaces. */
+export function looksLikePushToken(value: string): boolean {
+  const t = value.trim();
+  return t.length >= 20 && t.length <= 4096 && /^[\w:.-]+$/.test(t);
+}
+
+/** What is wrong with a test notification, in words to show, or null when it can be sent. */
+export function validatePushTest(input: { mode: "person" | "token"; userId: string; token: string; title: string; body: string }): string | null {
+  if (input.mode === "person" && !input.userId) return "Choose a person first.";
+  if (input.mode === "token" && !looksLikePushToken(input.token)) return "That does not look like a push token.";
+  const title = input.title.trim();
+  const body = input.body.trim();
+  if (!title) return "Write a title.";
+  if (title.length > PUSH_TITLE_MAX) return `The title can be ${PUSH_TITLE_MAX} letters at most.`;
+  if (!body) return "Write a message.";
+  if (body.length > PUSH_BODY_MAX) return `The message can be ${PUSH_BODY_MAX} letters at most.`;
+  return null;
+}
+
+const PLATFORM_NAMES: Record<AdminDeviceRow["platform"], string> = { android: "Android phone", ios: "iPhone", web: "Web browser" };
+
+export function devicePlatformLabel(platform: AdminDeviceRow["platform"]): string {
+  return PLATFORM_NAMES[platform];
+}
+
+/** "Last seen 5 min ago" style text from an ISO time. [now] is passed in so it can be tested. */
+export function seenAgo(iso: string, now: number): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "Last seen unknown";
+  const mins = Math.max(0, Math.round((now - t) / 60000));
+  if (mins < 1) return "Last seen just now";
+  if (mins < 60) return `Last seen ${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 48) return `Last seen ${hours} h ago`;
+  return `Last seen ${Math.round(hours / 24)} days ago`;
+}

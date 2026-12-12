@@ -13,6 +13,7 @@ export const accountMenu: readonly MenuItem[] = [
 export const adminMenu: readonly MenuItem[] = [
   { label: "Users", href: "/account/admin/users", icon: "users" },
   { label: "Notifications", href: "/account/admin/notifications", icon: "bell" },
+  { label: "Push test", href: "/account/admin/push-test", icon: "send" },
   { label: "Revenue", href: "/account/admin/revenue", icon: "chart" },
   { label: "Offers", href: "/account/admin/offers", icon: "tag" },
 ];

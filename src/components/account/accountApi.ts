@@ -70,6 +70,10 @@ async function postForUrl(path: string, token: string | null, body: object, key:
 export const startCheckout = (token: string | null, plan: string, coupon?: string) =>
   postForUrl("/billing/checkout-session", token, { plan, ...(coupon ? { coupon } : {}) }, "checkoutUrl");
 
+/** Starts a payment for journeys for the signed-in person and returns the secure page to pay on. */
+export const startPassCheckout = (token: string | null, choice: object) =>
+  postForUrl("/billing/pass-checkout-session", token, choice, "checkoutUrl");
+
 /** A link to the payment partner's portal: cancel, change card, invoices. */
 export const openPortal = (token: string | null) => postForUrl("/billing/portal", token, {}, "url");
 

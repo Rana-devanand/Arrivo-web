@@ -67,8 +67,8 @@ export function localPrice(cents: number, rates: PriceRates | null, country: Pri
 
 export const pricingHead = {
   eyebrow: "Pricing",
-  title: "Arrivo Free, Plus and Plus Family",
-  intro: "Start free with one trusted contact. Go Plus for more contacts, or Plus Family to give Plus to two people you care about.",
+  title: "Pay once for the journeys you need",
+  intro: "Arrivo is free for a few journeys every month. When you need more, buy a pack or a single journey. One payment, no renewal.",
 } as const;
 
 export const freePlan = {
@@ -113,10 +113,10 @@ export const familyPlan = {
 } as const;
 
 export const payHow = [
-  { title: "Open Arrivo", text: "Go to Profile, then Subscription, and tap Upgrade." },
-  { title: "Choose how to pay", text: "Monthly, every 6 months or yearly. You land here with your account already picked, so there is nothing to sign in to." },
+  { title: "Open Arrivo", text: "Go to Profile, then Subscription, and choose how many journeys you need." },
+  { title: "Check your pack", text: "You land here with your account and your choice already picked, so there is nothing to sign in to." },
   { title: "Pay securely", text: "You pay on a secure page run by Dodo Payments, our payment partner. Arrivo never sees your card or UPI details." },
-  { title: "Plus switches on", text: "Go back to the app. Arrivo Plus turns on within a minute, with no restart." },
+  { title: "Journeys are added", text: "Go back to the app. Your journeys show up within a minute, with no restart." },
 ] as const;
 
 export const pricingFaqs: readonly Faq[] = [
@@ -165,5 +165,6 @@ export const pricingFaqs: readonly Faq[] = [
 
 export const checkoutErrors = {
   expired: "This link has expired. Open Arrivo and tap Upgrade again.",
+  expiredPass: "This link has expired. Open Arrivo, go to Profile, Subscription and choose your journeys again.",
   generic: "We could not start the payment. Please try again in a moment.",
 } as const;

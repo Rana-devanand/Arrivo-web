@@ -69,6 +69,8 @@ export function PricingPlans({ account }: PricingPlansProps) {
   const params = useSearchParams();
   const ticket = params.get("t");
   const asked = params.get("plan");
+  // An offer code from the app link. The server checks that it is live; it is only a public code, never a secret.
+  const appCoupon = params.get("coupon");
   // Signed in on the website (the account dashboard): the sign-in says who is paying, no ticket needed.
   const signedIn = !ticket && account ? account : null;
   // Someone who already has a paid plan of their own changes it in Manage subscription, not by paying again.
@@ -104,7 +106,7 @@ export function PricingPlans({ account }: PricingPlansProps) {
       const res = await fetch(`${siteConfig.apiUrl}/v1/billing/checkout`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ticket, plan }),
+        body: JSON.stringify({ ticket, plan, ...(appCoupon ? { coupon: appCoupon } : {}) }),
       });
       const data: { checkoutUrl?: unknown; error?: { message?: string } } | null = await res.json().catch(() => null);
       if (res.ok && isSafeCheckoutUrl(data?.checkoutUrl)) {
