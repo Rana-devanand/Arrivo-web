@@ -16,6 +16,7 @@ This Next.js version differs from older releases: read the relevant guide in `no
 - Images use `next/image` with `width`, `height` and `alt`. Only the hero image gets `priority`.
 - Fonts load through `next/font` only. No external font `<link>` tags.
 - No heavy UI or animation libraries without approval. Prefer CSS.
+  Approved exception: **Ant Design** (`antd`), only for the buttons and period tabs (`Segmented`) in the pricing area (`PassPlans`). It is coloured from `theme.css` at run time by `src/components/pricing/AntTheme.tsx` (never hard-code colours in its theme). Do not use it elsewhere without asking: it adds about 90 KB (gzip) to the pricing page.
 - Third-party scripts only through `next/script` with `strategy="lazyOnload"` or `"afterInteractive"`.
 - Avoid layout shift: always reserve space for images, embeds and fonts.
 - No unused code, console logs, or commented-out blocks.

@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Container } from "@/components/ui/Container";
 import { AFTER_SIGN_IN_KEY, safeReturnPath } from "@/lib/account";
 import { AccountFrame } from "./AccountFrame";
 import { AccountMobileBar } from "./AccountMobileBar";
@@ -44,24 +42,7 @@ function Gate({ children }: { children: ReactNode }) {
     );
   }
 
-  return (
-    <Container className="flex min-h-svh flex-col items-center justify-center gap-6 py-10">
-      <div className="w-full max-w-xl">
-        <SignInPanel />
-      </div>
-      <nav aria-label="Website" className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-        <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-foreground underline">
-          Back to the website
-        </Link>
-        <Link href="/terms" className="inline-flex min-h-11 items-center underline">
-          Terms of Service
-        </Link>
-        <Link href="/privacy-policy" className="inline-flex min-h-11 items-center underline">
-          Privacy Policy
-        </Link>
-      </nav>
-    </Container>
-  );
+  return <SignInPanel />;
 }
 
 /** Wraps every account screen: a skeleton while we check, the sign-in card until someone is signed in, then the menu and the screen. */

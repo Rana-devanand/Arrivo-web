@@ -7,10 +7,12 @@ type FaqListProps = {
   items: readonly Faq[];
   /** Opens the first answer so the list does not look closed and empty. */
   openFirst?: boolean;
+  /** Tighter rows for a long list on its own page. */
+  compact?: boolean;
 };
 
 /** Soft cards with a plus that turns into a minus. Several can be open at once. Answers stay in the page for search engines. */
-export function FaqList({ items, openFirst = false }: FaqListProps) {
+export function FaqList({ items, openFirst = false, compact = false }: FaqListProps) {
   const base = useId();
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(openFirst ? [0] : []));
 
@@ -23,24 +25,24 @@ export function FaqList({ items, openFirst = false }: FaqListProps) {
   }
 
   return (
-    <div className="grid gap-3">
+    <div className={compact ? "grid gap-2.5" : "grid gap-3"}>
       {items.map((faq, index) => {
         const isOpen = open.has(index);
         const panel = `${base}-${index}`;
         return (
-          <div key={faq.question} className={`overflow-hidden rounded-[22px] bg-background transition-shadow duration-500 ${isOpen ? "shadow-raise" : "shadow-soft"}`}>
-            <h3 className="font-sans text-base font-bold tracking-tight sm:text-lg">
+          <div key={faq.question} className={`overflow-hidden ${compact ? "rounded-2xl" : "rounded-[22px]"} bg-background transition-shadow duration-500 ${isOpen ? "shadow-raise" : "shadow-soft"}`}>
+            <h3 className={`font-sans font-bold tracking-tight ${compact ? "text-base" : "text-base sm:text-lg"}`}>
               <button
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={panel}
                 onClick={() => toggle(index)}
-                className="group flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left sm:px-6"
+                className={`group flex w-full cursor-pointer items-center justify-between gap-4 px-5 text-left sm:px-6 ${compact ? "py-3.5" : "py-5"}`}
               >
                 <span>{faq.question}</span>
                 <span
                   aria-hidden="true"
-                  className={`relative size-10 shrink-0 rounded-full transition-all duration-500 group-hover:scale-105 ${
+                  className={`relative ${compact ? "size-9" : "size-10"} shrink-0 rounded-full transition-all duration-500 group-hover:scale-105 ${
                     isOpen ? "rotate-180 bg-highlight shadow-[0_10px_22px_-8px_var(--highlight)]" : "bg-background shadow-press"
                   }`}
                 >

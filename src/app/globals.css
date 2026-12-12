@@ -19,6 +19,13 @@
 
 }
 
+/* Ant Design pricing controls: sizes and shapes only. Colours come from AntTheme (theme.css tokens). */
+@layer components {
+  .pricing-tabs .ant-segmented-item { border-radius: 999px; }
+  .pricing-tabs .ant-segmented-item-label { display: flex; align-items: center; justify-content: center; min-height: 36px; padding-inline: 0.5rem; }
+  .pricing-tabs .ant-segmented-thumb { border-radius: 999px; }
+}
+
 @theme inline {
   --animate-hero-fade: hero-fade 36s linear infinite;
   --animate-sheet-up: sheet-up 280ms ease-out;
