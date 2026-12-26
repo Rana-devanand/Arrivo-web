@@ -58,7 +58,8 @@ const actions: Actions = {
     if (!supabase) throw new Error("Sign-in is not set up.");
     try {
       // Google sends the person back to /account; the shell then takes them on to this page.
-      window.sessionStorage.setItem(AFTER_SIGN_IN_KEY, window.location.pathname);
+      const {pathname, search} = window.location;
+      window.sessionStorage.setItem(AFTER_SIGN_IN_KEY, pathname === "/account/plan" ? pathname + search : pathname);
     } catch {
       // Not remembered: they land on the dashboard instead.
     }

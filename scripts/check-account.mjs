@@ -329,3 +329,15 @@ test("an offer's standing moves with the clock, and an ended offer never comes b
   // Just made: the server says live, the local clock is a moment before the start.
   assert.equal(effectiveOfferStatus({ ...o, status: "live" }, at("2026-11-09T09:59:59Z")), "live");
 });
+
+test("pass choices survive sign-in without carrying payment tokens", () => {
+  const choice = "/account/plan?goal=frequent&months=6&count=100";
+  assert.equal(safeReturnPath(choice), choice);
+  assert.equal(safeReturnPath(choice + "&pass=example"), null);
+  assert.equal(safeReturnPath("/account/plan?goal=single"), "/account/plan?goal=single");
+});
+
+test("a metered Plus account keeps its journey credits", () => {
+  const journeys = { unlimited: false, freeLeft: 1, freeLimit: 2, passLeft: 5, nextExpiry: null };
+  assert.deepEqual(parseBilling({ plan: "plus", limits: { contacts: 10 }, journeys })?.journeys, journeys);
+});

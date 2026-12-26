@@ -12,7 +12,7 @@ export function pageInfo(pathname: string, firstName: string): PageInfo {
         icon: "dashboard",
       };
     case "/account/plan":
-      return { title: "Upgrade plan", subtitle: "Choose a plan and pay on a secure page run by Dodo Payments. You can change or cancel at any time.", icon: "crown" };
+      return { title: "Journey passes", subtitle: "Check your balance or buy more journeys. Pay once, with no automatic renewal.", icon: "crown" };
     case "/account/journeys":
       return { title: "Journeys", subtitle: "Your latest journeys, newest first. Places are shown by name only.", icon: "map" };
     case "/account/admin/users":

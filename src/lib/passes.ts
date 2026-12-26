@@ -100,8 +100,8 @@ export function priceOfChoice(catalog: PackCatalog, choice: PassChoice): number 
 /** How long a pass can be used: "1 month", "6 months", "1 year". */
 export const validFor = (months: number): string => (months === 1 ? "1 month" : months === 12 ? "1 year" : `${months} months`);
 
-/** The toggle labels: "Monthly", "6 Months", "Yearly". */
-export const periodLabel = (months: number): string => (months === 1 ? "Monthly" : months === 12 ? "Yearly" : `${months} Months`);
+/** Pass validity, independent of payment frequency. */
+export const periodLabel = (months: number): string => validFor(months);
 
 /** What every pass includes. */
 export const passFeatures = (months: number): string[] => [

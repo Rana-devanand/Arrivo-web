@@ -16,7 +16,7 @@ export const metadata: Metadata = buildMetadata({
 export default function PaymentCancelledPage() {
   return (
     <>
-      <PageHero eyebrow="Arrivo Plus" title="No payment was taken" intro="You left the payment page before paying. Nothing has changed on your account." />
+      <PageHero eyebrow="Journey passes" title="No payment was taken" intro="You left the payment page before paying. Nothing has changed on your account." />
       <Section id="try-again" title="Want to try again?">
         <Card className="mx-auto max-w-2xl">
           <Heading level={3}>Start from the app</Heading>
@@ -25,7 +25,7 @@ export default function PaymentCancelledPage() {
           </p>
           <div className="mt-5">
             <Button href="/pricing" variant="outline">
-              See the plans again
+              See journey passes
             </Button>
           </div>
         </Card>

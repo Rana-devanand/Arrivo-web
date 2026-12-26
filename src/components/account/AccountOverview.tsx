@@ -34,7 +34,7 @@ export function AccountOverview() {
         {(b) => (
           <>
             {/* An offer only helps someone who has not paid yet: a paid plan is changed in Manage subscription. */}
-            {offer && (b.plan === "free" || b.familyOwner) ? <OfferCard offer={offer} href="/account/plan" actionLabel="Upgrade with this offer" /> : null}
+            {offer && !b.journeys && (b.plan === "free" || b.familyOwner) ? <OfferCard offer={offer} href="/account/plan" actionLabel="Upgrade with this offer" /> : null}
             <div className="grid gap-4 lg:grid-cols-3">
               <div className="lg:col-span-2">
                 <SubscriptionCard billing={b} />

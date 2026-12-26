@@ -5,7 +5,7 @@ export type MenuItem = { label: string; href: string; icon: IconName };
 /** The account menu: the same places in the sidebar (wide screens) and in the menu sheet (phones). */
 export const accountMenu: readonly MenuItem[] = [
   { label: "Dashboard", href: "/account", icon: "dashboard" },
-  { label: "Upgrade plan", href: "/account/plan", icon: "crown" },
+  { label: "Journey passes", href: "/account/plan", icon: "crown" },
   { label: "Journeys", href: "/account/journeys", icon: "map" },
 ];
 

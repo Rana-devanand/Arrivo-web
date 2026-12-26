@@ -15,13 +15,15 @@ import { AccountApiError, openPortal } from "./accountApi";
 const PILL_ICONS: Record<PillTone, IconName> = { good: "checkCircle", warn: "alert", bad: "alert", quiet: "shield" };
 
 /** The plan, whether it is active, when it renews or ends, and the buttons to upgrade or manage it. */
-export function SubscriptionCard({ billing }: { billing: BillingInfo }) {
+export function SubscriptionCard({ billing, showLink = true }: { billing: BillingInfo; showLink?: boolean }) {
   const now = useNow();
   const { getToken } = useAccount();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const summary = statusSummary(billing, now);
   const period = billingPeriod(billing.planKey);
+  const q = billing.journeys;
+  const metered = q && !q.unlimited;
 
   async function manage() {
     if (busy) return;
@@ -42,16 +44,35 @@ export function SubscriptionCard({ billing }: { billing: BillingInfo }) {
           <IconTile name="creditCard" />
           <div>
             <Heading level={2} size={6} id="subscription-title" className="text-muted-foreground">
-              Your subscription
+              {metered ? "Journey balance" : "Your subscription"}
             </Heading>
-            <p className="text-lg font-bold leading-tight">{billing.name}</p>
+            <p className="text-lg font-bold leading-tight">{metered ? `${q.freeLeft + q.passLeft} journeys left` : billing.name}</p>
           </div>
         </div>
-        <StatusPill label={summary.label} tone={summary.tone} icon={PILL_ICONS[summary.tone]} />
+        {metered ? (
+          <StatusPill label={q.passLeft ? "Pass active" : "Free"} tone="good" icon="route" />
+        ) : (
+          <StatusPill label={summary.label} tone={summary.tone} icon={PILL_ICONS[summary.tone]} />
+        )}
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">{summary.note}</p>
+      {metered ? (
+        <div className="mt-4 flex flex-wrap gap-4 rounded-xl bg-secondary p-4 text-sm">
+          <span>
+            <strong>
+              {q.freeLeft} of {q.freeLimit}
+            </strong>{" "}
+            free this month
+          </span>
+          <span>
+            <strong>{q.passLeft}</strong> on passes
+          </span>
+          {q.nextExpiry && <span>Next pass expires {formatDay(q.nextExpiry)}</span>}
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-muted-foreground">{summary.note}</p>
+      )}
 
-      {billing.plan !== "free" ? (
+      {!metered && billing.plan !== "free" ? (
         <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-border pt-4 text-sm">
           {period ? (
             <div>
@@ -69,11 +90,12 @@ export function SubscriptionCard({ billing }: { billing: BillingInfo }) {
       ) : null}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        {billing.plan === "free" ? (
+        {showLink && (metered || billing.plan === "free") ? (
           <Button href="/account/plan" size="sm">
-            Upgrade plan
+            Choose a journey pass
           </Button>
-        ) : billing.canManage ? (
+        ) : null}
+        {billing.canManage ? (
           <Button onClick={manage} disabled={busy} size="sm" variant="outline">
             {busy ? "Opening..." : "Manage subscription"}
           </Button>

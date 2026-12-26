@@ -60,7 +60,8 @@ function Passes({ account }: PassPlansProps) {
   const fromApp = pass ? choiceFromToken(pass) : null;
   const [catalog, setCatalog] = useState<PackCatalog | null>(null);
   const [failed, setFailed] = useState(false);
-  const [months, setMonths] = useState(12);
+  const [months, setMonths] = useState(() => Number(params.get("months")) || 12);
+  const [goal, setGoal] = useState<string>(() => params.get("goal") ?? "all");
   const [sizes, setSizes] = useState<Record<string, number>>({});
   const [status, setStatus] = useState<Status>("idle");
   const [busyKey, setBusyKey] = useState("");
@@ -120,6 +121,7 @@ function Passes({ account }: PassPlansProps) {
   if (!catalog) return <div className="min-h-[30rem]" aria-hidden="true" />;
 
   const canPay = Boolean(account) || Boolean(fromApp);
+  const target = goal === "single" || catalog.groups.some((g) => g.key === goal) ? goal : "all";
 
   // From the app: the person already chose in the app, so show exactly that and one button.
   if (!account && pass) {
@@ -133,25 +135,47 @@ function Passes({ account }: PassPlansProps) {
     }
     const local = localPrice(cents, rates, country);
     const group = fromApp.kind === "pack" ? catalog.groups.find((g) => g.key === fromApp.group) : null;
+    const available =
+      fromApp.kind === "single" ? catalog.single.available : group?.periods.find((p) => p.months === fromApp.months)?.available;
     return (
       <div className="mx-auto max-w-sm rounded-2xl border border-border bg-card p-5 shadow-soft">
         <div className="flex items-center gap-3">
           <IconTile name={fromApp.kind === "single" ? "navigation" : "route"} />
           <div>
             <h3 className="text-xl font-bold">{fromApp.kind === "single" ? "1 journey" : `${fromApp.journeys} journeys`}</h3>
-            <p className="text-sm text-muted-foreground">{fromApp.kind === "single" ? "Single journey" : (group?.name ?? "Journey pack")}</p>
+            <p className="text-sm text-muted-foreground">
+              {fromApp.kind === "single" ? "Single journey" : groupNames[fromApp.group] ?? group?.name ?? "Journey pack"}
+            </p>
           </div>
         </div>
         <p className="mt-4 font-heading text-4xl font-extrabold tracking-tight">{usd(cents)}</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          {fromApp.kind === "single" ? `Valid for ${validFor(catalog.single.validMonths)}. Pay once.` : `Valid for ${validFor(fromApp.months)}. Pay once, no renewal.`}
+          {fromApp.kind === "single"
+            ? `Valid for ${validFor(catalog.single.validMonths)}. Pay once.`
+            : `Valid for ${validFor(fromApp.months)}. Pay once, no renewal.`}
         </p>
         {local ? <p className="mt-1 text-sm font-semibold">{`About ${local} in ${country?.name}`}</p> : null}
         <div className="mt-6 space-y-2">
-          <Button type="primary" shape="round" size="large" block onClick={() => pay("app", fromApp)} loading={status === "loading"}>
-            {status === "loading" ? "Opening secure payment..." : `Continue to secure payment · ${usd(cents)}`}
+          <Button
+            type="primary"
+            shape="round"
+            size="large"
+            block
+            disabled={!available}
+            onClick={() => pay("app", fromApp)}
+            loading={status === "loading"}
+          >
+            {!available
+              ? "Currently unavailable"
+              : status === "loading"
+                ? "Opening secure payment..."
+                : `Continue to secure payment · ${usd(cents)}`}
           </Button>
-          <p role={status === "error" ? "alert" : undefined} aria-live="polite" className="min-h-6 text-center text-xs text-muted-foreground">
+          <p
+            role={status === "error" ? "alert" : undefined}
+            aria-live="polite"
+            className="min-h-6 text-center text-xs text-muted-foreground"
+          >
             {status === "error" ? message : "You will pay on a secure page run by Dodo Payments."}
           </p>
         </div>
@@ -160,74 +184,117 @@ function Passes({ account }: PassPlansProps) {
   }
 
   // The best saving each period offers, so the tab can say what a longer period is worth.
-  const saveFor = (m: number) => Math.max(0, ...catalog.groups.flatMap((g) => g.periods.filter((p) => p.months === m).map((p) => p.savePercent)));
+  const saveFor = (m: number) =>
+    Math.max(0, ...catalog.groups.flatMap((g) => g.periods.filter((p) => p.months === m).map((p) => p.savePercent)));
 
   return (
     <div>
-      <div className="flex justify-center">
-        <Segmented
-          block
-          className="pricing-tabs w-full max-w-md !border !border-border !shadow-sm"
-          aria-label="How long the journeys last"
-          value={shown}
-          onChange={(v) => setMonths(Number(v))}
-          options={periods.map((m) => {
-            const save = saveFor(m);
-            return {
-              value: m,
-              label: (
-                <span className="flex flex-col items-center gap-0.5 px-0.5 text-[13px] font-semibold leading-tight sm:flex-row sm:gap-1.5 sm:px-1 sm:text-sm">
-                  {periodLabel(m)}
-                  {save > 0 ? <span className="rounded-full bg-success px-1.5 py-0.5 text-[0.6rem] font-bold leading-none text-success-foreground sm:text-[0.65rem]">{`Save ${save}%`}</span> : null}
-                </span>
-              ),
-            };
-          })}
-        />
-      </div>
-      <p className="mt-2 text-center text-xs text-muted-foreground">Pay once for the period you choose. It does not renew.</p>
-
-      <div className="mt-5 grid items-stretch gap-4 lg:grid-cols-3">
-        <FreeCard monthlyFree={catalog.freeJourneysPerMonth} />
-        {catalog.groups.map((group) => (
-          <GroupCard
-            key={group.key}
-            group={group}
-            months={shown}
-            index={Math.min(sizes[group.key] ?? 0, group.journeys.length - 1)}
-            onIndex={(i) => setSizes((s) => ({ ...s, [group.key]: i }))}
-            canPay={canPay}
-            busy={status === "loading" && busyKey === group.key}
-            error={status === "error" && busyKey === group.key ? message : ""}
-            onPay={(choice) => pay(group.key, choice)}
-          />
+      <div className="mb-6 flex flex-wrap justify-center gap-2" role="group" aria-label="Travel goal">
+        {[
+          ["all", "Compare all"],
+          ["single", "Single"],
+          ...catalog.groups.map((g) => [
+            g.key,
+            groupNames[g.key] ?? g.name,
+          ]),
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={target === key}
+            onClick={() => setGoal(key)}
+            className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${target === key ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary"}`}
+          >
+            {label}
+          </button>
         ))}
       </div>
-
-      <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <IconTile name="navigation" />
-          <div>
-            <h3 className="text-base font-bold">Just one journey?</h3>
-            <p className="text-sm text-muted-foreground">{`Valid for ${validFor(catalog.single.validMonths)}.`}</p>
+      {target !== "single" && (
+        <>
+          <p className="mb-2 text-center text-sm font-semibold">How long do you need your pass?</p>
+          <div className="flex justify-center">
+            <Segmented
+              block
+              className="pricing-tabs w-full max-w-md !border !border-border !shadow-sm"
+              aria-label="How long the journeys last"
+              value={shown}
+              onChange={(v) => setMonths(Number(v))}
+              options={periods.map((m) => {
+                const save = saveFor(m);
+                return {
+                  value: m,
+                  label: (
+                    <span className="flex flex-col items-center gap-0.5 px-0.5 text-[13px] font-semibold leading-tight sm:flex-row sm:gap-1.5 sm:px-1 sm:text-sm">
+                      {periodLabel(m)}
+                      {save > 0 ? (
+                        <span className="rounded-full bg-success px-1.5 py-0.5 text-[0.6rem] font-bold leading-none text-success-foreground sm:text-[0.65rem]">{`Save ${save}%`}</span>
+                      ) : null}
+                    </span>
+                  ),
+                };
+              })}
+            />
           </div>
+          <p className="mt-2 text-center text-xs text-muted-foreground">Pay once for the period you choose. It does not renew.</p>
+
+          <div className={target === "all" ? "mt-5 grid items-stretch gap-4 lg:grid-cols-3" : "mx-auto mt-5 max-w-lg"}>
+            {target === "all" && <FreeCard monthlyFree={catalog.freeJourneysPerMonth} />}
+            {catalog.groups
+              .filter((g) => target === "all" || g.key === target)
+              .map((group) => (
+                <GroupCard
+                  key={group.key}
+                  group={group}
+                  months={shown}
+                  index={Math.min(
+                    sizes[group.key] ?? Math.max(0, group.journeys.indexOf(Number(params.get("count")))),
+                    group.journeys.length - 1,
+                  )}
+                  onIndex={(i) => setSizes((s) => ({ ...s, [group.key]: i }))}
+                  canPay={canPay}
+                  busy={status === "loading" && busyKey === group.key}
+                  error={status === "error" && busyKey === group.key ? message : ""}
+                  onPay={(choice) => pay(group.key, choice)}
+                />
+              ))}
+          </div>
+        </>
+      )}
+      {(target === "all" || target === "single") && (
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <IconTile name="navigation" />
+            <div>
+              <h3 className="text-base font-bold">Single</h3>
+              <p className="text-sm text-muted-foreground">{`Valid for ${validFor(catalog.single.validMonths)}.`}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 sm:justify-end">
+            <p className="font-heading text-2xl font-extrabold tracking-tight">{usd(catalog.single.priceCents)}</p>
+            {canPay ? (
+              <Button
+                shape="round"
+                onClick={() => pay("single", { kind: "single" })}
+                disabled={!catalog.single.available}
+                loading={status === "loading" && busyKey === "single"}
+              >
+                {catalog.single.available ? "Buy 1 journey" : "Currently unavailable"}
+              </Button>
+            ) : (
+              <Button shape="round" disabled={!catalog.single.available} href="/account/plan?goal=single">
+                {catalog.single.available ? "Choose one journey" : "Currently unavailable"}
+              </Button>
+            )}
+          </div>
+          <p
+            role={status === "error" && busyKey === "single" ? "alert" : undefined}
+            aria-live="polite"
+            className="text-xs text-muted-foreground empty:hidden sm:w-full"
+          >
+            {status === "error" && busyKey === "single" ? message : ""}
+          </p>
         </div>
-        <div className="flex items-center gap-3 sm:justify-end">
-          <p className="font-heading text-2xl font-extrabold tracking-tight">{usd(catalog.single.priceCents)}</p>
-          {canPay ? (
-            <Button shape="round" onClick={() => pay("single", { kind: "single" })} disabled={!catalog.single.available} loading={status === "loading" && busyKey === "single"}>
-              {catalog.single.available ? "Buy 1 journey" : "Not open yet"}
-            </Button>
-          ) : (
-            <Button shape="round" href="/account/plan">
-              Get started
-            </Button>
-          )}
-        </div>
-        <p role={status === "error" && busyKey === "single" ? "alert" : undefined} aria-live="polite" className="text-xs text-muted-foreground empty:hidden sm:w-full">
-          {status === "error" && busyKey === "single" ? message : ""}
-        </p>
-      </div>
+      )}
 
       <ul className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
         {assurances.map((a) => (
@@ -248,7 +315,7 @@ const assurances: readonly { icon: IconName; text: string }[] = [
 ];
 
 /** The API calls the groups "Everyday trips" and "Frequent travellers"; here they get shorter names. */
-const groupNames: Record<string, string> = { everyday: "Explorer", frequent: "Voyager" };
+const groupNames: Record<string, string> = { everyday: "Explorer", frequent: "Pro" };
 
 function Check({ children }: { children: string }) {
   return (
@@ -278,7 +345,9 @@ function FreeCard({ monthlyFree }: { monthlyFree: number }) {
           <span className="text-sm font-semibold text-muted-foreground">forever</span>
         </p>
       </div>
-      <div className="mt-4 rounded-xl bg-muted px-4 py-3 text-xs text-muted-foreground">No card needed. Packs are only for when you need more than the free journeys.</div>
+      <div className="mt-4 rounded-xl bg-muted px-4 py-3 text-xs text-muted-foreground">
+        No card needed. Packs are only for when you need more than the free journeys.
+      </div>
       <div className="mt-4 space-y-1.5">
         <Button type="primary" shape="round" size="large" block href="/account">
           Start free
@@ -334,7 +403,8 @@ function GroupCard({ group, months, index, onIndex, canPay, busy, error, onPay }
             <span className="text-sm font-semibold text-muted-foreground">{`for ${count} journeys`}</span>
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            <span className="rounded-full bg-secondary px-2 py-0.5 font-semibold text-foreground">{`${usd(period.unitCents)} per journey`}</span> {`· valid for ${validFor(months)}`}
+            <span className="rounded-full bg-secondary px-2 py-0.5 font-semibold text-foreground">{`${usd(period.unitCents)} per journey`}</span>{" "}
+            {`· valid for ${validFor(months)}`}
           </p>
           {local ? <p className="mt-1 text-xs font-semibold">{`About ${local} in ${country?.name}`}</p> : null}
         </div>
@@ -346,12 +416,27 @@ function GroupCard({ group, months, index, onIndex, canPay, busy, error, onPay }
 
       <div className="mt-4 space-y-1.5">
         {canPay ? (
-          <Button type="primary" shape="round" size="large" block disabled={!ready} loading={busy} onClick={() => onPay({ kind: "pack", group: group.key, months, journeys: count })}>
-            {!ready ? "Not open yet" : busy ? "Opening secure payment..." : `Buy ${count} journeys`}
+          <Button
+            type="primary"
+            shape="round"
+            size="large"
+            block
+            disabled={!ready}
+            loading={busy}
+            onClick={() => onPay({ kind: "pack", group: group.key, months, journeys: count })}
+          >
+            {!ready ? "Currently unavailable" : busy ? "Opening secure payment..." : `Buy ${count} journeys`}
           </Button>
         ) : (
-          <Button type="primary" shape="round" size="large" block href="/account/plan">
-            Get started
+          <Button
+            type="primary"
+            shape="round"
+            size="large"
+            block
+            disabled={!ready}
+            href={`/account/plan?goal=${encodeURIComponent(group.key)}&months=${months}&count=${count}`}
+          >
+            {ready ? `Choose ${count} journeys` : "Currently unavailable"}
           </Button>
         )}
         <p role={error ? "alert" : undefined} aria-live="polite" className="min-h-4 text-center text-xs text-muted-foreground">

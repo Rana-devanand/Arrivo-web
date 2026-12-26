@@ -12,6 +12,7 @@ export type JourneyStatus = "active" | "overdue" | "completed" | "cancelled";
 export type Tone = "good" | "warn" | "bad" | "quiet";
 
 export type BillingInfo = {
+  journeys?: { unlimited: boolean; freeLeft: number; freeLimit: number; passLeft: number; nextExpiry: string | null };
   plan: PlanId;
   name: string;
   /** How it is paid for: "monthly", "sixMonths", "yearly" or "familyYearly". Null on Arrivo Free. */
@@ -56,7 +57,12 @@ export function parseBilling(json: unknown): BillingInfo | null {
   const limits = typeof j.limits === "object" && j.limits !== null ? (j.limits as Record<string, unknown>) : null;
   if (!plan || !limits || !isNumber(limits.contacts)) return null;
   const family = typeof j.familyMemberOf === "object" && j.familyMemberOf !== null ? (j.familyMemberOf as Record<string, unknown>) : null;
+  const q = typeof j.journeys === "object" && j.journeys !== null ? j.journeys as Record<string, unknown> : null;
+  const journeys = q && isNumber(q.freeLeft) && isNumber(q.freeLimit) && isNumber(q.passLeft)
+    ? { unlimited: q.unlimited === true, freeLeft: q.freeLeft, freeLimit: q.freeLimit, passLeft: q.passLeft, nextExpiry: maybeText(q.nextExpiry) }
+    : null;
   return {
+    ...(journeys ? { journeys } : {}),
     plan,
     name: text(j.name, "Arrivo"),
     planKey: maybeText(j.planKey),
@@ -105,7 +111,11 @@ const RETURN_PATHS = ["/account/plan", "/account/journeys"];
 
 /** The page to go back to after signing in, or null. Only our own account pages are allowed, so a stored value can never send anyone elsewhere. */
 export function safeReturnPath(stored: string | null): string | null {
-  return stored !== null && RETURN_PATHS.includes(stored) ? stored : null;
+  if (!stored) return null;
+  if (RETURN_PATHS.includes(stored)) return stored;
+  // Carry only an explicit pass selection across sign-in. Never restore a payment token.
+  if (/^\/account\/plan\?goal=(single|(everyday|frequent)&months=(1|6|12)&count=[1-9][0-9]{0,4})$/.test(stored)) return stored;
+  return null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

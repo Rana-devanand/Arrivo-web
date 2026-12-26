@@ -113,58 +113,21 @@ export const familyPlan = {
 } as const;
 
 export const payHow = [
-  { title: "Open Arrivo", text: "Go to Profile, then Subscription, and choose how many journeys you need." },
-  { title: "Check your pack", text: "You land here with your account and your choice already picked, so there is nothing to sign in to." },
-  { title: "Pay securely", text: "You pay on a secure page run by Dodo Payments, our payment partner. Arrivo never sees your card or UPI details." },
-  { title: "Journeys are added", text: "Go back to the app. Your journeys show up within a minute, with no restart." },
+  { title: "Choose a goal", text: "Pick a single trip or a pack. Choose how many journeys you want and how long you need them." },
+  { title: "Review your total", text: "Check the number of journeys, the expiry period and the one-time price in US dollars." },
+  { title: "Pay securely", text: "Complete checkout on the Dodo Payments website." },
+  { title: "Check your balance", text: "Open Journey passes on your dashboard or in the Arrivo app under Profile." },
 ] as const;
 
 export const pricingFaqs: readonly Faq[] = [
-  {
-    group: "Account",
-    question: "Why do I pay on the website and not in the app?",
-    answer:
-      "Payments are handled on this website by Dodo Payments, a payment partner that also looks after taxes and invoices. The app only opens this page for you. Your card or UPI details are never entered in the app.",
-  },
-  {
-    group: "Account",
-    question: "Can I cancel any time?",
-    answer:
-      "Yes. In the app, open Profile, Subscription and Manage subscription to cancel, change your card or see invoices. If you cancel, Arrivo Plus stays on until the end of the time you already paid for.",
-  },
-  {
-    group: "Account",
-    question: "What happens to my contacts if Plus ends?",
-    answer:
-      "Nothing is deleted. You keep the contacts and the family circle you already made, but you cannot add more than one contact on Arrivo Free, and the circle cannot be edited until you are on Plus again.",
-  },
-  {
-    group: "Account",
-    question: "How does Arrivo Plus Family work?",
-    answer:
-      "You pay once a year and get Arrivo Plus. In the app, under Profile and Subscription, you invite up to 2 people by email. Each of them accepts in their own Arrivo account and gets Arrivo Plus too, for as long as your plan is paid. People who accepted stay on your plan for the whole year.",
-  },
-  {
-    group: "Account",
-    question: "Which way of paying is the best value?",
-    answer:
-      "The yearly plan costs the least per month. Paying every 6 months sits in between, and monthly lets you stop at any time.",
-  },
-  {
-    group: "Account",
-    question: "Which currency am I charged in?",
-    answer:
-      "US dollars. The price in your own currency is an estimate from the day's exchange rate, so your bank may show a slightly different amount. Taxes are included.",
-  },
-  {
-    group: "Account",
-    question: "Is there a free trial?",
-    answer: "Not at the moment. Arrivo Free has no time limit, so you can use it as long as you like and upgrade when you are ready.",
-  },
+  {group:"Account",question:"Does a pass renew automatically?",answer:"No. You pay once. Use your journeys within the validity period you chose, then buy more only when you need them."},
+  {group:"Account",question:"Which journeys do I use first?",answer:"Your monthly free journeys are used first. After that, Arrivo uses the pass that expires soonest. Unused free journeys do not roll over."},
+  {group:"Account",question:"What if I already have an unlimited subscription?",answer:"Your existing subscription continues. You can manage it from your account and do not need to buy a pass while it is active."},
+  {group:"Account",question:"Which currency am I charged in?",answer:"Prices include taxes and are charged in US dollars. Local prices are estimates based on exchange rates."},
 ];
 
 export const checkoutErrors = {
   expired: "This link has expired. Open Arrivo and tap Upgrade again.",
-  expiredPass: "This link has expired. Open Arrivo, go to Profile, Subscription and choose your journeys again.",
+  expiredPass: "This link has expired. Open Arrivo, go to Profile, Journey passes and choose your journeys again.",
   generic: "We could not start the payment. Please try again in a moment.",
 } as const;
