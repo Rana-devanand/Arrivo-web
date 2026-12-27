@@ -3,11 +3,7 @@ import { siteConfig } from "@/config/site";
 /** What the API says about the journey packs (`GET /v1/billing/packs`). The prices live only there. */
 export type PackPeriod = {
   months: number;
-  unitCents: number;
-  savePercent: number;
-  /** False until the payment product for it is set up. */
-  available: boolean;
-  prices: { journeys: number; priceCents: number }[];
+  prices: { journeys: number; priceCents: number; savePercent: number; available: boolean }[];
 };
 
 export type PackGroup = {
@@ -21,7 +17,8 @@ export type PackGroup = {
 export type PackCatalog = {
   groups: PackGroup[];
   single: { priceCents: number; validMonths: number; available: boolean };
-  freeJourneysPerMonth: number;
+  freeLimit: number;
+  family: { priceCents: number; months: number; members: number; available: boolean };
 };
 
 /** What someone buys: a pack of journeys, or one journey. */
@@ -33,16 +30,21 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
 /** A reply that does not look right is refused whole, so a half-understood price is never shown. */
 export function parsePacks(json: unknown): PackCatalog | null {
   if (!isObject(json) || !Array.isArray(json.groups) || !isObject(json.single)) return null;
-  const { single } = json;
+  const { single, family } = json;
+  if (!isObject(family) || !isNum(family.priceCents) || !isNum(family.members) || !isNum(family.months)) return null;
   if (!isNum(single.priceCents) || !isNum(single.validMonths)) return null;
   const groups: PackGroup[] = [];
   for (const g of json.groups) {
     if (!isObject(g) || typeof g.key !== "string" || typeof g.name !== "string" || !Array.isArray(g.journeys) || !Array.isArray(g.periods)) return null;
     const periods: PackPeriod[] = [];
     for (const p of g.periods) {
-      if (!isObject(p) || !isNum(p.months) || !isNum(p.unitCents) || !isNum(p.savePercent) || !Array.isArray(p.prices)) return null;
-      const prices = p.prices.filter((x): x is { journeys: number; priceCents: number } => isObject(x) && isNum(x.journeys) && isNum(x.priceCents));
-      periods.push({ months: p.months, unitCents: p.unitCents, savePercent: p.savePercent, available: p.available === true, prices });
+      if (!isObject(p) || !isNum(p.months) || !Array.isArray(p.prices)) return null;
+      const prices: PackPeriod["prices"] = [];
+      for (const x of p.prices) {
+        if (!isObject(x) || !isNum(x.journeys) || !isNum(x.priceCents) || !isNum(x.savePercent)) return null;
+        prices.push({ journeys: x.journeys, priceCents: x.priceCents, savePercent: x.savePercent, available: x.available === true });
+      }
+      periods.push({ months: p.months, prices });
     }
     groups.push({
       key: g.key,
@@ -55,11 +57,12 @@ export function parsePacks(json: unknown): PackCatalog | null {
   return {
     groups,
     single: { priceCents: single.priceCents, validMonths: single.validMonths, available: single.available === true },
-    freeJourneysPerMonth: isNum(json.freeJourneysPerMonth) ? json.freeJourneysPerMonth : 2,
+    freeLimit: isNum(json.freeLimit) ? json.freeLimit : 2,
+    family: { priceCents: family.priceCents, members: family.members, months: family.months, available: family.available === true },
   };
 }
 
-export async function fetchPacks(): Promise<PackCatalog | null> {
+async function loadPacks(): Promise<PackCatalog | null> {
   try {
     const res = await fetch(`${siteConfig.apiUrl}/v1/billing/packs`);
     return res.ok ? parsePacks(await res.json().catch(() => null)) : null;
@@ -68,26 +71,51 @@ export async function fetchPacks(): Promise<PackCatalog | null> {
   }
 }
 
+let loading: Promise<PackCatalog | null> | null = null;
+
+/** The plan cards and the comparison table ask at the same moment: they share one request. */
+export function fetchPacks(): Promise<PackCatalog | null> {
+  loading ??= loadPacks().finally(() => {
+    loading = null;
+  });
+  return loading;
+}
+
+/** What a signed link from the app says, read only to show it. The server checks the signature when paying. */
+function tokenBody(token: string): Record<string, unknown> | null {
+  try {
+    const body = token.split(".")[0];
+    if (!body) return null;
+    const json: unknown = JSON.parse(atob(body.replace(/-/g, "+").replace(/_/g, "/")));
+    return isObject(json) ? json : null;
+  } catch {
+    return null;
+  }
+}
+
+const SHOP = "#shop=";
+
+/** The link the app opens (`/pricing#shop=...`): who is buying. It can start a payment and is no sign-in. */
+export const shopTokenFrom = (hash: string): string | null => (hash.startsWith(SHOP) && hash.length > SHOP.length ? hash.slice(SHOP.length) : null);
+
+/** The email the app's link is for, so people can see whose journeys they are buying. */
+export function shopEmail(token: string): string | null {
+  const email = tokenBody(token)?.e;
+  return typeof email === "string" ? email : null;
+}
+
 /**
  * What a pass from the app says it is for, read only to show a summary before paying. The server signs the pass
  * and decides what is charged, so nothing here can change the price.
  */
 export function choiceFromToken(token: string): PassChoice | null {
-  try {
-    const body = token.split(".")[0];
-    if (!body) return null;
-    const padded = body.replace(/-/g, "+").replace(/_/g, "/");
-    const json: unknown = JSON.parse(atob(padded));
-    if (!isObject(json) || !isObject(json.c)) return null;
-    const c = json.c;
-    if (c.kind === "single") return { kind: "single" };
-    if (c.kind === "pack" && typeof c.group === "string" && isNum(c.months) && isNum(c.journeys)) {
-      return { kind: "pack", group: c.group, months: c.months, journeys: c.journeys };
-    }
-    return null;
-  } catch {
-    return null;
+  const c = tokenBody(token)?.c;
+  if (!isObject(c)) return null;
+  if (c.kind === "single") return { kind: "single" };
+  if (c.kind === "pack" && typeof c.group === "string" && isNum(c.months) && isNum(c.journeys)) {
+    return { kind: "pack", group: c.group, months: c.months, journeys: c.journeys };
   }
+  return null;
 }
 
 /** The price of a choice in cents, or null when it is not in the catalog. */

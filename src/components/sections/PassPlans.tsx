@@ -3,10 +3,11 @@
 import { Button, Segmented } from "antd";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AccountApiError, startPassCheckout } from "@/components/account/accountApi";
+import { AccountApiError, startCheckout, startPassCheckout } from "@/components/account/accountApi";
 import { AntTheme } from "@/components/pricing/AntTheme";
 import { JourneyDial } from "@/components/pricing/JourneyDial";
 import { usePriceEstimate } from "@/components/pricing/PriceEstimateProvider";
+import { useShopToken } from "@/components/pricing/useShopToken";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { IconTile } from "@/components/ui/IconTile";
 import { checkoutErrors, freePlan, localPrice, usd } from "@/config/pricing";
@@ -17,6 +18,7 @@ import {
   passFeatures,
   periodLabel,
   priceOfChoice,
+  shopEmail,
   validFor,
   type PackCatalog,
   type PackGroup,
@@ -42,8 +44,8 @@ type Status = "idle" | "loading" | "error";
 
 /**
  * Journeys paid for once (FR-BIL-13): a period toggle, a slider for how many journeys, the price and a buy button.
- * From the app the address carries a signed pass (`?pass=`) that says who buys what; the button then starts the
- * payment. Signed in on the website, the person's own token starts it. Card details are only entered on the
+ * The app shows no prices: it opens this page with `#shop=`, a signed link that says who is buying, and the person
+ * chooses here. An older app sends `?pass=`, which also says what was chosen. Signed in on the website, the person's own token starts it. Card details are only entered on the
  * payment partner's page.
  */
 export function PassPlans(props: PassPlansProps) {
@@ -57,6 +59,9 @@ export function PassPlans(props: PassPlansProps) {
 function Passes({ account }: PassPlansProps) {
   const params = useSearchParams();
   const pass = params.get("pass");
+  const ticket = !account && params.get("plan") === "familyYearly" ? params.get("t") : null;
+  const appLink = useShopToken();
+  const shop = account ? null : appLink;
   const fromApp = pass ? choiceFromToken(pass) : null;
   const [catalog, setCatalog] = useState<PackCatalog | null>(null);
   const [failed, setFailed] = useState(false);
@@ -80,31 +85,43 @@ function Passes({ account }: PassPlansProps) {
     };
   }, []);
 
+  // Someone who came from the app wants the passes, not the top of the page.
+  const arrived = Boolean(shop) && Boolean(catalog);
+  useEffect(() => {
+    if (arrived) document.getElementById("plans")?.scrollIntoView();
+  }, [arrived]);
+
   const periods = catalog ? [...new Set(catalog.groups.flatMap((g) => g.periods.map((p) => p.months)))].sort((a, b) => a - b) : [];
   const shown = periods.includes(months) ? months : (periods[periods.length - 1] ?? months);
 
-  async function pay(key: string, choice: PassChoice) {
+  async function pay(key: string, choice: PassChoice | "family") {
     if (status === "loading") return;
     setBusyKey(key);
     setStatus("loading");
     setMessage("");
     try {
       if (account) {
-        window.location.assign(await startPassCheckout(await account.getToken(), choice));
+        const token = await account.getToken();
+        window.location.assign(choice === "family" ? await startCheckout(token, "familyYearly") : await startPassCheckout(token, choice));
         return;
       }
-      if (!pass) return;
-      const res = await fetch(`${siteConfig.apiUrl}/v1/billing/pass-checkout`, {
+      const family = choice === "family";
+      const [path, body] = shop
+        ? ["shop-checkout", { token: shop, ...(family ? { kind: "family" } : choice) }]
+        : family
+          ? ["checkout", { ticket, plan: "familyYearly", coupon: params.get("coupon") ?? undefined }]
+          : ["pass-checkout", { token: pass }];
+      const res = await fetch(`${siteConfig.apiUrl}/v1/billing/${path}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token: pass }),
+        body: JSON.stringify(body),
       });
       const data: { checkoutUrl?: unknown; error?: { message?: string } } | null = await res.json().catch(() => null);
       if (res.ok && isSafeCheckoutUrl(data?.checkoutUrl)) {
         window.location.assign(data.checkoutUrl);
         return;
       }
-      setMessage(res.status === 410 ? checkoutErrors.expiredPass : (data?.error?.message ?? checkoutErrors.generic));
+      setMessage(res.status === 410 ? (shop ? checkoutErrors.expiredShop : family ? checkoutErrors.expired : checkoutErrors.expiredPass) : (data?.error?.message ?? checkoutErrors.generic));
     } catch (error) {
       setMessage(error instanceof AccountApiError ? error.message : checkoutErrors.generic);
     }
@@ -120,11 +137,11 @@ function Passes({ account }: PassPlansProps) {
   }
   if (!catalog) return <div className="min-h-[30rem]" aria-hidden="true" />;
 
-  const canPay = Boolean(account) || Boolean(fromApp);
-  const target = goal === "single" || catalog.groups.some((g) => g.key === goal) ? goal : "all";
+  const canPay = Boolean(account) || Boolean(fromApp) || Boolean(shop);
+  const target = ticket ? "family" : goal === "family" || goal === "single" || catalog.groups.some((g) => g.key === goal) ? goal : "all";
 
   // From the app: the person already chose in the app, so show exactly that and one button.
-  if (!account && pass) {
+  if (!account && !shop && pass) {
     const cents = fromApp ? priceOfChoice(catalog, fromApp) : null;
     if (!fromApp || cents === null) {
       return (
@@ -136,7 +153,7 @@ function Passes({ account }: PassPlansProps) {
     const local = localPrice(cents, rates, country);
     const group = fromApp.kind === "pack" ? catalog.groups.find((g) => g.key === fromApp.group) : null;
     const available =
-      fromApp.kind === "single" ? catalog.single.available : group?.periods.find((p) => p.months === fromApp.months)?.available;
+      fromApp.kind === "single" ? catalog.single.available : group?.periods.find((p) => p.months === fromApp.months)?.prices.find((p) => p.journeys === fromApp.journeys)?.available;
     return (
       <div className="mx-auto max-w-sm rounded-2xl border border-border bg-card p-5 shadow-soft">
         <div className="flex items-center gap-3">
@@ -183,13 +200,19 @@ function Passes({ account }: PassPlansProps) {
     );
   }
 
-  // The best saving each period offers, so the tab can say what a longer period is worth.
-  const saveFor = (m: number) =>
-    Math.max(0, ...catalog.groups.flatMap((g) => g.periods.filter((p) => p.months === m).map((p) => p.savePercent)));
-
+  const { family } = catalog;
+  const buyer = shop ? shopEmail(shop) : null;
   return (
     <div>
-      <div className="mb-6 flex flex-wrap justify-center gap-2" role="group" aria-label="Travel goal">
+      {buyer ? (
+        <p className="mb-5 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+          <Icon name="checkCircle" className="size-4 shrink-0 text-success" />
+          <span className="min-w-0 break-words">
+            Your pass will be added to <strong className="text-foreground">{buyer}</strong>
+          </span>
+        </p>
+      ) : null}
+      {!ticket && <div className="mb-6 flex flex-wrap justify-center gap-2" role="group" aria-label="Travel goal">
         {[
           ["all", "Compare all"],
           ["single", "Single"],
@@ -197,6 +220,7 @@ function Passes({ account }: PassPlansProps) {
             g.key,
             groupNames[g.key] ?? g.name,
           ]),
+          ["family", "Family Pack"],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -208,8 +232,8 @@ function Passes({ account }: PassPlansProps) {
             {label}
           </button>
         ))}
-      </div>
-      {target !== "single" && (
+      </div>}
+      {target !== "family" && target !== "single" && (
         <>
           <p className="mb-2 text-center text-sm font-semibold">How long do you need your pass?</p>
           <div className="flex justify-center">
@@ -219,26 +243,13 @@ function Passes({ account }: PassPlansProps) {
               aria-label="How long the journeys last"
               value={shown}
               onChange={(v) => setMonths(Number(v))}
-              options={periods.map((m) => {
-                const save = saveFor(m);
-                return {
-                  value: m,
-                  label: (
-                    <span className="flex flex-col items-center gap-0.5 px-0.5 text-[13px] font-semibold leading-tight sm:flex-row sm:gap-1.5 sm:px-1 sm:text-sm">
-                      {periodLabel(m)}
-                      {save > 0 ? (
-                        <span className="rounded-full bg-success px-1.5 py-0.5 text-[0.6rem] font-bold leading-none text-success-foreground sm:text-[0.65rem]">{`Save ${save}%`}</span>
-                      ) : null}
-                    </span>
-                  ),
-                };
-              })}
+              options={periods.map((m) => ({ value: m, label: periodLabel(m) }))}
             />
           </div>
           <p className="mt-2 text-center text-xs text-muted-foreground">Pay once for the period you choose. It does not renew.</p>
 
-          <div className={target === "all" ? "mt-5 grid items-stretch gap-4 lg:grid-cols-3" : "mx-auto mt-5 max-w-lg"}>
-            {target === "all" && <FreeCard monthlyFree={catalog.freeJourneysPerMonth} />}
+          <div className={target === "all" ? `mt-5 grid items-stretch gap-4 ${shop ? "lg:grid-cols-2" : "lg:grid-cols-3"}` : "mx-auto mt-5 max-w-lg"}>
+            {target === "all" && !shop && <FreeCard freeLimit={catalog.freeLimit} />}
             {catalog.groups
               .filter((g) => target === "all" || g.key === target)
               .map((group) => (
@@ -296,6 +307,24 @@ function Passes({ account }: PassPlansProps) {
         </div>
       )}
 
+      {(target === "all" || target === "family") && (
+        <section className="mx-auto mt-5 flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-primary/20 bg-primary/5 p-6">
+          <div>
+            <h3 className="font-heading text-xl font-bold">Family Pack</h3>
+            <p className="mt-1 text-sm">Unlimited journeys for you and {family.members} people you invite by email. Includes Pro tools and Family map.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Valid for {validFor(family.months)}. Renews annually until cancelled.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <strong className="font-heading text-2xl">{usd(family.priceCents)} / year</strong>
+            <Button type="primary" shape="round" disabled={!family.available || status === "loading"}
+              href={account || ticket || shop ? undefined : "/account/plan?goal=family"}
+              onClick={account || ticket || shop ? () => pay("family", "family") : undefined}>
+              {family.available ? "Get Family Pack" : "Currently unavailable"}
+            </Button>
+          </div>
+          {busyKey === "family" && status === "error" && <p role="alert">{message}</p>}
+        </section>
+      )}
       <ul className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
         {assurances.map((a) => (
           <li key={a.text} className="flex items-center gap-1.5">
@@ -309,7 +338,7 @@ function Passes({ account }: PassPlansProps) {
 }
 
 const assurances: readonly { icon: IconName; text: string }[] = [
-  { icon: "checkCircle", text: "Pay once, no renewal" },
+  { icon: "checkCircle", text: "One-time journey passes" },
   { icon: "lock", text: "Secure payment by Dodo Payments" },
   { icon: "tag", text: "Prices in US dollars, taxes included" },
 ];
@@ -329,7 +358,7 @@ function Check({ children }: { children: string }) {
 }
 
 /** What someone gets without paying: the plan that never expires. */
-function FreeCard({ monthlyFree }: { monthlyFree: number }) {
+function FreeCard({ freeLimit }: { freeLimit: number }) {
   return (
     <section className="flex flex-col rounded-2xl border border-border bg-card p-4 sm:p-5" aria-label="Free">
       <div className="flex items-center gap-3">
@@ -342,7 +371,7 @@ function FreeCard({ monthlyFree }: { monthlyFree: number }) {
       <div className="mt-4">
         <p className="flex items-baseline gap-2">
           <span className="font-heading text-3xl font-extrabold tracking-tight">{freePlan.price}</span>
-          <span className="text-sm font-semibold text-muted-foreground">forever</span>
+          <span className="text-sm font-semibold text-muted-foreground">to start</span>
         </p>
       </div>
       <div className="mt-4 rounded-xl bg-muted px-4 py-3 text-xs text-muted-foreground">
@@ -355,7 +384,7 @@ function FreeCard({ monthlyFree }: { monthlyFree: number }) {
         <p className="min-h-4 text-center text-xs text-muted-foreground">Free for as long as you like</p>
       </div>
       <ul className="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
-        <Check>{`${monthlyFree} free journeys every month`}</Check>
+        <Check>{`${freeLimit} free journeys per account`}</Check>
         {freePlan.features.map((item) => (
           <Check key={item}>{item}</Check>
         ))}
@@ -379,8 +408,9 @@ function GroupCard({ group, months, index, onIndex, canPay, busy, error, onPay }
   const { rates, country } = usePriceEstimate();
   const count = group.journeys[index] ?? group.journeys[0] ?? 0;
   const period = group.periods.find((p) => p.months === months);
-  const cents = period?.prices.find((p) => p.journeys === count)?.priceCents ?? null;
-  const ready = Boolean(period?.available) && cents !== null;
+  const price = period?.prices.find((p) => p.journeys === count);
+  const cents = price?.priceCents ?? null;
+  const ready = Boolean(price?.available) && cents !== null;
   const local = cents === null ? null : localPrice(cents, rates, country);
   const name = groupNames[group.key] ?? group.name;
   return (
@@ -391,8 +421,8 @@ function GroupCard({ group, months, index, onIndex, canPay, busy, error, onPay }
           <h3 className="text-base font-bold">{name}</h3>
           <p className="text-xs text-muted-foreground">{group.tagline}</p>
         </div>
-        {period && period.savePercent > 0 ? (
-          <span className="shrink-0 rounded-full bg-success px-2 py-0.5 text-[0.7rem] font-bold text-success-foreground">{`Save ${period.savePercent}%`}</span>
+        {price && price.savePercent > 0 ? (
+          <span className="shrink-0 rounded-full bg-success px-2 py-0.5 text-[0.7rem] font-bold text-success-foreground">{`Save ${price.savePercent}%`}</span>
         ) : null}
       </div>
 
@@ -403,7 +433,7 @@ function GroupCard({ group, months, index, onIndex, canPay, busy, error, onPay }
             <span className="text-sm font-semibold text-muted-foreground">{`for ${count} journeys`}</span>
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            <span className="rounded-full bg-secondary px-2 py-0.5 font-semibold text-foreground">{`${usd(period.unitCents)} per journey`}</span>{" "}
+            <span className="rounded-full bg-secondary px-2 py-0.5 font-semibold text-foreground">One-time payment</span>{" "}
             {`· valid for ${validFor(months)}`}
           </p>
           {local ? <p className="mt-1 text-xs font-semibold">{`About ${local} in ${country?.name}`}</p> : null}
@@ -440,10 +470,12 @@ function GroupCard({ group, months, index, onIndex, canPay, busy, error, onPay }
           </Button>
         )}
         <p role={error ? "alert" : undefined} aria-live="polite" className="min-h-4 text-center text-xs text-muted-foreground">
-          {error || "Pay once, no renewal"}
+          {error || "One-time journey passes"}
         </p>
       </div>
       <ul className="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
+        <Check>Plate scanner and trip reminders</Check>
+        {group.key === "frequent" && <Check>Monthly Travel Wrapped insights</Check>}
         {passFeatures(months).map((item) => (
           <Check key={item}>{item}</Check>
         ))}

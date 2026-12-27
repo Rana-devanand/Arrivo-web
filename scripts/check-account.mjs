@@ -331,6 +331,7 @@ test("an offer's standing moves with the clock, and an ended offer never comes b
 });
 
 test("pass choices survive sign-in without carrying payment tokens", () => {
+  assert.equal(safeReturnPath("/account/plan?goal=family"), "/account/plan?goal=family");
   const choice = "/account/plan?goal=frequent&months=6&count=100";
   assert.equal(safeReturnPath(choice), choice);
   assert.equal(safeReturnPath(choice + "&pass=example"), null);

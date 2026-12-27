@@ -8,7 +8,7 @@ import { PageHero } from "@/components/sections/PageHero";
 export const metadata: Metadata = buildMetadata({
   title: "Check your journey balance",
   description:
-    "Check your journey balance in your Arrivo account after payment.",
+    "Check your journey balance or Family Pack in Arrivo after checkout. Learn how to refresh your account, confirm an active plan or retry an unsuccessful payment.",
   path: "/pricing/success",
 });
 

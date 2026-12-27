@@ -53,7 +53,15 @@ export const features: readonly Feature[] = [
   { icon: "users", title: "Trusted contacts, with consent", text: "Invite by phone or email. Contacts accept first, and removing one ends their access instantly." },
   { icon: "clock", title: "A check-in if you run late", text: "Past your arrival time, Arrivo asks if you are okay before it alerts anyone." },
   { icon: "train", title: "Walk, bike, car, train or metro", text: "Door-to-door plans include the walk to the station, the ride and the walk after." },
-  { icon: "camera", title: "Ride details", text: "Share a photo of the number plate so contacts know which vehicle you are in." },
+  { icon: "camera", title: "Check the cab plate", text: "Explorer, Pro and Family can scan an Indian plate on the phone. Check the result before adding it to your ride. Attaching a photo is separate." },
+  { icon: "route", title: "Detours and longer stops", text: "Turn on journey checks to get a prompt after a sustained detour or a long stop. Taking another route? Say so to silence detour prompts for that trip." },
+  { icon: "shield", title: "Night travel", text: "Choose shorter thresholds and half-hour check-ins for a late trip. Check-ins depend on recent GPS readings and connectivity." },
+  { icon: "mic", title: "Voice check-in", text: "Open Safety check-in and say “I am safe” or “different route”. Review the recognized command and tap to confirm." },
+  { icon: "bell", title: "Trip reminders", text: "Set a daily or weekday reminder for the next 30 days on Explorer, Pro or Family. You decide when to start sharing." },
+  { icon: "chart", title: "Travel Wrapped", text: "Explore your monthly distance, destinations and transport choices in History with Pro or Family." },
+  { icon: "users", title: "Family map", text: "View active journeys that family members share with you. See when each position was updated and request a check-in. Sharing battery level is optional." },
+  { icon: "bolt", title: "Battery at arrival", text: "Once there are enough readings, compare estimated battery life with time remaining and see when charging might help." },
+  { icon: "navigation", title: "Progress at a glance", text: "Check progress in a Home Screen widget, a Live Activity on supported iPhones or an Android journey notification." },
   { icon: "signal", title: "Works when signal does not", text: "Offline? Arrivo keeps saving your location and sends it in order when you reconnect." },
   { icon: "lock", title: "Private by design", text: "No coordinates in notification text. Your data is never sold or used for advertising." },
 ];
@@ -248,7 +256,7 @@ export const privacyTable = {
 export const deleteSteps: readonly Step[] = [
   { title: "Open the deletion screen", text: "In the app go to Profile, then Privacy and data, then Delete account. The screen lists exactly what will be removed.", screen: "privacy" },
   { title: "Active journeys end first", text: "If a journey is running, Arrivo ends it and tells your contacts before anything is deleted, so nobody is left watching a trip that has stopped." },
-  { title: "Check for a subscription", text: "If you ever have a paid plan, Arrivo asks you to cancel it on the web first so you are not charged after deleting. Arrivo has no paid plan today." },
+  { title: "Check for a subscription", text: "Manage recurring subscriptions on the website before deleting your account. Single journeys and journey packs do not renew." },
   { title: "Confirm", text: "Tick that you understand it cannot be undone, then confirm. Your profile, contacts and journey history are removed." },
 ];
 
@@ -295,7 +303,7 @@ export const faqs: readonly Faq[] = [
   { group: "Account", featured: true, question: "Can I stop sharing at any time?", answer: "Yes. Pause or stop from the active journey screen in one tap, and your contacts are told that sharing has stopped." },
   { group: "Account", question: "Can I change the language or appearance?", answer: "Appearance can be Light, Dark or Same as phone. English is the only language for now." },
   { group: "Account", question: "How do I delete my account?", answer: "Go to Profile, Privacy and data, then Delete account. Any active journey ends first and your contacts are told. See our delete account page for the full steps." },
-  { group: "Account", question: "How much does Arrivo cost?", answer: "[PLACEHOLDER: pricing is not decided yet. Update this answer when plans are final.]" },
+  { group: "Account", question: "How much does Arrivo cost?", answer: "Your first two journeys are free per account. A single journey costs $1.49. Explorer and Pro are one-time packs. Family Pack costs $149 a year for you and two invited members and renews until cancelled." },
 ];
 
 export const faqGroups: readonly FaqGroup[] = ["Getting started", "Privacy", "Safety", "Account"];

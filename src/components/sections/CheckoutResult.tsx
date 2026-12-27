@@ -17,11 +17,11 @@ export function CheckoutResult() {
     <Card className="mx-auto max-w-2xl" >
       <div role="status" aria-live="polite" className="grid gap-4">
         <Heading level={2} className="text-2xl">
-          {failed ? "The payment did not go through" : "Check your journey balance"}
+          {failed ? "The payment did not go through" : "Check your plan and balance"}
         </Heading>
         {failed ? (
           <>
-            <p className="text-muted-foreground">No money was taken for this attempt. Open Arrivo, go to Profile, then Journey passes, to try again, or use a different card or UPI app.</p>
+            <p className="text-muted-foreground">Check your payment status before trying again. You can return to Profile in Arrivo to review your balance and plan.</p>
             <div>
               <Button href="/support" variant="outline">
                 Get help with payments
@@ -31,9 +31,9 @@ export function CheckoutResult() {
         ) : (
           <>
             <p className="text-muted-foreground">
-              Go back to the Arrivo app. After payment is confirmed, your journeys appear in your balance. If you do not see them yet, open Profile, then Journey passes, and pull down to refresh.
+              Go back to the Arrivo app. After payment is confirmed, your balance or Family Pack will update. If you do not see them yet, open Profile, then Journey passes, and pull down to refresh.
             </p>
-            <p className="text-muted-foreground">Journey passes are one-time purchases with no automatic renewal.</p>
+            <p className="text-muted-foreground">Journey passes are one-time purchases. Family Pack renews annually until cancelled.</p>
             <div>
               <Button href="/account" variant="outline">
                 View your account on the website

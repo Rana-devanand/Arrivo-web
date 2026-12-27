@@ -10,7 +10,7 @@ import { AccountShell } from "@/components/account/AccountShell";
 export const metadata: Metadata = {
   title: { default: "Your account", template: "%s | Arrivo" },
   description:
-    "Sign in to your Arrivo account to see your plan, your journeys and your trusted contacts, and to upgrade to Arrivo Plus on a secure payment page, any time.",
+    "Sign in to your Arrivo account to see your plan, your journeys and your trusted contacts, and to buy a journey pass or Family Pack on a secure payment page.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

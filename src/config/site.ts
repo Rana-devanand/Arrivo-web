@@ -12,7 +12,7 @@ const product = [
   { label: "How it works", href: "/how-it-works", description: "Six steps from setting off to arriving safely." },
   { label: "Safety", href: "/safety", description: "Honest status, the late-arrival check-in, and what Arrivo never does." },
   { label: "For contacts", href: "/for-contacts", description: "What a trusted contact sees and how to accept an invite." },
-  { label: "Pricing", href: "/pricing", description: "Arrivo Free and Arrivo Plus, paid monthly, every 6 months or yearly." },
+  { label: "Pricing", href: "/pricing", description: "Two free journeys, one-time passes and an annual Family Pack." },
 ] satisfies NavItem[];
 
 const help = [

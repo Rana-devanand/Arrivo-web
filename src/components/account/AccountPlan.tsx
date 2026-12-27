@@ -5,6 +5,7 @@ import { EstimatePicker } from "@/components/pricing/EstimatePicker";
 import { PriceEstimateProvider } from "@/components/pricing/PriceEstimateProvider";
 import { PassPlans } from "@/components/sections/PassPlans";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { FamilyAccess } from "./FamilyAccess";
 import { SubscriptionCard } from "./SubscriptionCard";
 import { ResourceView } from "./ResourceView";
 import { useAccount } from "./AccountProvider";
@@ -23,6 +24,7 @@ export function AccountPlan() {
             <div className="mb-6">
               <SubscriptionCard billing={info} showLink={false} />
             </div>
+            {!info.familyOwner && <FamilyAccess owner={info.plan === "family"} />}
             {info.journeys?.unlimited ? (
               <p>Your subscription includes unlimited journeys. You do not need a pass.</p>
             ) : (

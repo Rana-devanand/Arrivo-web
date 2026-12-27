@@ -35,7 +35,7 @@ export default function FeaturesPage() {
           reverse={index % 2 === 1}
         />
       ))}
-      <Section id="all-features" title="And everything else" intro="The details that make a trip feel looked after.">
+      <Section id="all-features" title="Tools for your next trip" intro="Explore the journey tools available on supported phones. Some require a paid pack or device permissions.">
         <FeatureGrid items={features} columns={4} />
       </Section>
       <Showcase

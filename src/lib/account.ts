@@ -114,7 +114,7 @@ export function safeReturnPath(stored: string | null): string | null {
   if (!stored) return null;
   if (RETURN_PATHS.includes(stored)) return stored;
   // Carry only an explicit pass selection across sign-in. Never restore a payment token.
-  if (/^\/account\/plan\?goal=(single|(everyday|frequent)&months=(1|6|12)&count=[1-9][0-9]{0,4})$/.test(stored)) return stored;
+  if (/^\/account\/plan\?goal=(single|family|(everyday|frequent)&months=(1|6|12)&count=[1-9][0-9]{0,4})$/.test(stored)) return stored;
   return null;
 }
 

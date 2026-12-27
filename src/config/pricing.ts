@@ -1,3 +1,4 @@
+import type { IconName } from "@/components/ui/Icon";
 import type { Faq } from "./content";
 
 export type BillingPlanKey = "monthly" | "sixMonths" | "yearly";
@@ -67,8 +68,8 @@ export function localPrice(cents: number, rates: PriceRates | null, country: Pri
 
 export const pricingHead = {
   eyebrow: "Pricing",
-  title: "Pay once for the journeys you need",
-  intro: "Arrivo is free for a few journeys every month. When you need more, buy a pack or a single journey. One payment, no renewal.",
+  title: "Choose your journey plan",
+  intro: "Your first 2 journeys are free. Then buy a single journey, choose a pack or share an annual Family Pack.",
 } as const;
 
 export const freePlan = {
@@ -100,9 +101,9 @@ export const plusPlan = {
  */
 export const familyPlan = {
   key: "familyYearly",
-  name: "Arrivo Plus Family",
+  name: "Family Pack",
   tagline: "Arrivo Plus for you and 2 people you choose, for a year.",
-  priceCents: 4900,
+  priceCents: 14900,
   members: 2,
   features: [
     "Everything in Arrivo Plus, for you",
@@ -112,16 +113,51 @@ export const familyPlan = {
   ],
 } as const;
 
+export type ComparePlan = {
+  /** For the packs, the group's key in the API. */
+  key: "free" | "everyday" | "frequent" | "family";
+  name: string;
+  icon: IconName;
+  action: string;
+  highlight?: boolean;
+};
+
+/** The columns of the comparison table on /pricing. */
+export const comparePlans: readonly ComparePlan[] = [
+  { key: "free", name: "Free", icon: "heart", action: "Start free" },
+  { key: "everyday", name: "Explorer", icon: "pin", action: "Choose Explorer" },
+  { key: "frequent", name: "Pro", icon: "route", action: "Choose Pro", highlight: true },
+  { key: "family", name: "Family Pack", icon: "users", action: "Get Family Pack" },
+];
+
+/** Its rows: words, or whether the plan has it, in the order of `comparePlans`. */
+export const compareRows: readonly { label: string; values: readonly [string | boolean, string | boolean, string | boolean, string | boolean] }[] = [
+  { label: "Journeys", values: ["2 in total", "5, 10 or 20", "50, 100 or 200", "Unlimited"] },
+  { label: "Accounts", values: ["1", "1", "1", "3"] },
+  { label: "Trusted contacts", values: ["1", "Up to 10", "Up to 10", "Up to 10"] },
+  { label: "Live location sharing", values: [true, true, true, true] },
+  { label: "SOS and voice check-ins", values: [true, true, true, true] },
+  { label: "Route, stop and night checks", values: [true, true, true, true] },
+  { label: "Arrival and running-late alerts", values: [true, true, true, true] },
+  { label: "Safety timer and watch link", values: [true, true, true, true] },
+  { label: "Journey history and battery report", values: [true, true, true, true] },
+  { label: "Family circle, added in one tap", values: [false, true, true, true] },
+  { label: "Plate scanner and trip reminders", values: [false, true, true, true] },
+  { label: "Monthly Travel Wrapped", values: [false, false, true, true] },
+  { label: "Family map and check-in requests", values: [false, false, false, true] },
+];
+
 export const payHow = [
   { title: "Choose a goal", text: "Pick a single trip or a pack. Choose how many journeys you want and how long you need them." },
-  { title: "Review your total", text: "Check the number of journeys, the expiry period and the one-time price in US dollars." },
+  { title: "Review your total", text: "Check the number of journeys, the expiry period and the price in US dollars." },
   { title: "Pay securely", text: "Complete checkout on the Dodo Payments website." },
   { title: "Check your balance", text: "Open Journey passes on your dashboard or in the Arrivo app under Profile." },
 ] as const;
 
 export const pricingFaqs: readonly Faq[] = [
+  {group:"Account",question:"Who can see me on the Family map?",answer:"Members can see a trip only if they are accepted contacts you selected for it. Sharing ends when your trip ends. The Family Pack renews at $149 each year until cancelled."},
   {group:"Account",question:"Does a pass renew automatically?",answer:"No. You pay once. Use your journeys within the validity period you chose, then buy more only when you need them."},
-  {group:"Account",question:"Which journeys do I use first?",answer:"Your monthly free journeys are used first. After that, Arrivo uses the pass that expires soonest. Unused free journeys do not roll over."},
+  {group:"Account",question:"Which journeys do I use first?",answer:"Your two free journeys are used first. After that, Arrivo uses the pass that expires soonest."},
   {group:"Account",question:"What if I already have an unlimited subscription?",answer:"Your existing subscription continues. You can manage it from your account and do not need to buy a pass while it is active."},
   {group:"Account",question:"Which currency am I charged in?",answer:"Prices include taxes and are charged in US dollars. Local prices are estimates based on exchange rates."},
 ];
@@ -129,5 +165,6 @@ export const pricingFaqs: readonly Faq[] = [
 export const checkoutErrors = {
   expired: "This link has expired. Open Arrivo and tap Upgrade again.",
   expiredPass: "This link has expired. Open Arrivo, go to Profile, Journey passes and choose your journeys again.",
+  expiredShop: "This link has expired. Go back to Arrivo and tap Continue to website again.",
   generic: "We could not start the payment. Please try again in a moment.",
 } as const;

@@ -61,7 +61,7 @@ export function SubscriptionCard({ billing, showLink = true }: { billing: Billin
             <strong>
               {q.freeLeft} of {q.freeLimit}
             </strong>{" "}
-            free this month
+            free remaining
           </span>
           <span>
             <strong>{q.passLeft}</strong> on passes

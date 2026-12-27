@@ -12,6 +12,8 @@ type SectionProps = {
   intro?: ReactNode;
   /** Something on the right of the heading, such as a control. The intro then sits under the heading instead. */
   aside?: ReactNode;
+  /** Less empty space above, below and under the heading on wide screens. */
+  compact?: boolean;
   tone?: "default" | "muted" | "inverse";
   children: ReactNode;
 };
@@ -22,7 +24,7 @@ const tones = {
   inverse: "bg-primary text-primary-foreground",
 } as const;
 
-export function Section({ id, title, eyebrow, intro, aside, tone = "default", children }: SectionProps) {
+export function Section({ id, title, eyebrow, intro, aside, compact = false, tone = "default", children }: SectionProps) {
   const titleId = `${id}-title`;
   const inverse = tone === "inverse";
   const heading = (
@@ -32,9 +34,9 @@ export function Section({ id, title, eyebrow, intro, aside, tone = "default", ch
   );
   const introText = intro ? <p className={inverse ? "text-primary-foreground" : "text-muted-foreground"}>{intro}</p> : null;
   return (
-    <section id={id} aria-labelledby={titleId} className={`py-16 [contain-intrinsic-size:auto_700px] [content-visibility:auto] sm:py-24 ${tones[tone]}`}>
+    <section id={id} aria-labelledby={titleId} className={`py-16 [contain-intrinsic-size:auto_700px] [content-visibility:auto] ${compact ? "sm:py-16 lg:py-12" : "sm:py-24"} ${tones[tone]}`}>
       <Container>
-        <div className="mb-12 grid items-end gap-x-16 gap-y-6 lg:mb-16 lg:grid-cols-[1fr_0.8fr]">
+        <div className={`grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1fr_0.8fr] ${compact ? "mb-8" : "mb-12 lg:mb-16"}`}>
           {eyebrow && !inverse ? (
             <div className="lg:col-span-full">
               <Eyebrow>{eyebrow}</Eyebrow>

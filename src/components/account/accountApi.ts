@@ -85,3 +85,13 @@ export async function postJson<T>(path: string, token: string | null, body: obje
   if (parsed === null) throw new AccountApiError(res.status, GENERIC);
   return parsed;
 }
+
+export async function changeFamily(token: string | null, action: "invite" | "withdraw" | "accept" | "decline", value: string) {
+  const id = encodeURIComponent(value);
+  const path = action === "invite" ? "/family/members" : action === "withdraw" ? `/family/members/${id}` : `/family/invites/${id}/${action}`;
+  const res = await send(path, token, {
+    method: action === "withdraw" ? "DELETE" : "POST",
+    body: action === "invite" ? JSON.stringify({ email: value }) : undefined,
+  });
+  if (!res.ok) throw await failure(res);
+}
