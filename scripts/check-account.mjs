@@ -164,10 +164,11 @@ test("contacts left and the progress bar never go out of range", () => {
 });
 
 test("every journey status has its own word, tone and icon", () => {
-  assert.deepEqual(journeyLook("completed"), { label: "Arrived", tone: "good", icon: "checkCircle" });
-  assert.deepEqual(journeyLook("cancelled"), { label: "Ended", tone: "quiet", icon: "circleX" });
-  assert.deepEqual(journeyLook("overdue"), { label: "Late", tone: "bad", icon: "alert" });
-  assert.deepEqual(journeyLook("active"), { label: "In progress", tone: "good", icon: "navigation" });
+  assert.deepEqual(journeyLook("completed", "2026-11-01T08:50:00Z"), { label: "Arrived", tone: "good", icon: "checkCircle" });
+  assert.deepEqual(journeyLook("completed", null), { label: "Completed", tone: "quiet", icon: "checkCircle" });
+  assert.deepEqual(journeyLook("cancelled", null), { label: "Ended", tone: "quiet", icon: "circleX" });
+  assert.deepEqual(journeyLook("overdue", null), { label: "Late", tone: "bad", icon: "alert" });
+  assert.deepEqual(journeyLook("active", null), { label: "In progress", tone: "good", icon: "navigation" });
 });
 
 test("every way of travelling has an icon", () => {

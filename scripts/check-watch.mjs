@@ -144,7 +144,8 @@ test("headlines never claim 'on the way' for an ended or late journey", () => {
   assert.match(headline({ ...base, status: "active" }, "live"), /on the way to Home/);
   assert.match(headline({ ...base, status: "active" }, "paused"), /paused sharing/);
   assert.match(headline({ ...base, status: "overdue" }, "live"), /has not arrived/);
-  assert.match(headline({ ...base, status: "completed" }, "live"), /arrived safely/);
+  assert.match(headline({ ...base, status: "completed", arrivedAt: "2026-11-01T08:50:00Z" }, "live"), /arrived safely/);
+  assert.match(headline({ ...base, status: "completed", arrivedAt: null }, "live"), /was closed/);
   assert.match(headline({ ...base, status: "cancelled" }, "live"), /ended this journey/);
 });
 

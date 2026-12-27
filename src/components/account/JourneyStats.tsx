@@ -7,13 +7,13 @@ type JourneyStatsProps = {
   more: boolean;
 };
 
-/** Three numbers: journeys, arrived safely, and in progress now. */
+/** Three numbers: journeys, completed, and in progress now. */
 export function JourneyStats({ counts, more }: JourneyStatsProps) {
   return (
     <StatGrid
       stats={[
         { label: more ? "Latest journeys" : "Journeys", value: `${counts.total}${more ? "+" : ""}`, icon: "map" },
-        { label: "Arrived safely", value: String(counts.completed), icon: "checkCircle" },
+        { label: "Completed", value: String(counts.completed), icon: "checkCircle" },
         { label: "In progress", value: String(counts.inProgress), icon: "navigation" },
       ]}
     />

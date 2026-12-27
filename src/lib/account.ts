@@ -192,10 +192,14 @@ export function contactsPercent(b: Pick<BillingInfo, "contactLimit" | "contactsU
 
 export type StatusLook = { label: string; tone: Tone; icon: "checkCircle" | "circleX" | "alert" | "navigation" };
 
-/** One word, one icon and one tone for a journey's status. */
-export function journeyLook(status: JourneyStatus): StatusLook {
+/**
+ * One word, one icon and one tone for a journey's status. [arrivedAt] is empty for a completed journey that Arrivo
+ * closed for the traveller: nobody confirmed the arrival, so it does not say "Arrived".
+ */
+export function journeyLook(status: JourneyStatus, arrivedAt: string | null): StatusLook {
   switch (status) {
     case "completed":
+      if (!arrivedAt) return { label: "Completed", tone: "quiet", icon: "checkCircle" };
       return { label: "Arrived", tone: "good", icon: "checkCircle" };
     case "cancelled":
       return { label: "Ended", tone: "quiet", icon: "circleX" };

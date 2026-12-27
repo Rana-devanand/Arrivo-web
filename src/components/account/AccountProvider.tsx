@@ -70,10 +70,11 @@ const actions: Actions = {
     });
     if (error) throw error;
   },
+  // Only this browser. The library's default also ends the sign-in on the person's phone, in the middle of a journey.
   async signOut() {
     const supabase = getSupabase();
     if (!supabase) return true;
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
     return !error;
   },
   async getToken() {

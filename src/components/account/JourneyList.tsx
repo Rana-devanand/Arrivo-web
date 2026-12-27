@@ -18,7 +18,7 @@ export function JourneyList({ items }: { items: readonly JourneyItem[] }) {
   return (
     <ul className="grid gap-3">
       {items.map((j) => {
-        const look = journeyLook(j.status);
+        const look = journeyLook(j.status, j.arrivedAt);
         return (
           <Panel as="li" key={j.id} className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <IconTile name={modeIcon(j.mode)} />

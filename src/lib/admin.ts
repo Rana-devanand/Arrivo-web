@@ -89,6 +89,12 @@ export type AdminJourney = {
   places: string[];
 };
 
+/** Still running, so an admin can mark it as completed. */
+export const isRunning = (j: Pick<AdminJourney, "status">): boolean => j.status === "active" || j.status === "overdue";
+
+/** `POST /v1/admin/users/:id/journeys/:journeyId/complete`: true once the server says it is completed. */
+export const parseCompleted = (json: unknown): true | null => (record(json)?.status === "completed" ? true : null);
+
 /** `GET /v1/admin/journey-activity`: per person, their journeys with how many notifications went out and from which places. */
 export function parseAdminActivity(json: unknown): Record<string, AdminJourney[]> | null {
   const j = record(json);

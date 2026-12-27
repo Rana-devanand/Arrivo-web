@@ -232,10 +232,12 @@ export function formatWhen(iso: string, nowMs: number, timeZone?: string): strin
 }
 
 /** What the page says about the journey, in one line, from its status and how fresh the position is. */
-export function headline(data: Pick<WatchData, "travellerName" | "status" | "destinationName">, fresh: Freshness): string {
+export function headline(data: Pick<WatchData, "travellerName" | "status" | "destinationName" | "arrivedAt">, fresh: Freshness): string {
   const { travellerName: name, destinationName: to } = data;
   switch (data.status) {
     case "completed":
+      // Closed by Arrivo for the traveller: nobody confirmed that they arrived.
+      if (!data.arrivedAt) return `${name}'s journey to ${to} was closed`;
       return `${name} arrived safely at ${to}`;
     case "cancelled":
       return `${name} ended this journey`;

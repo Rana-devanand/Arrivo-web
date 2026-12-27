@@ -19,7 +19,9 @@ import {
   notificationLook,
   notificationTypes,
   paginate,
+  isRunning,
   parseAdminActivity,
+  parseCompleted,
   parseAdminNotifications,
   parseAdminPayments,
   parseAdminUsers,
@@ -105,6 +107,13 @@ test("parseAdminActivity gives each person's journeys with the notifications tha
   assert.equal(out.u1[0].vehicle, "Taxi 1234");
   assert.equal(out.u1[0].notificationCount, 4);
   assert.equal(parseAdminActivity({}), null);
+});
+
+test("only a running journey can be completed, and only a completed answer counts", () => {
+  assert.deepEqual(["active", "overdue", "completed", "cancelled"].map((status) => isRunning({ status })), [true, true, false, false]);
+  assert.equal(parseCompleted({ id: "j1", status: "completed" }), true);
+  assert.equal(parseCompleted({ id: "j1", status: "active" }), null);
+  assert.equal(parseCompleted(null), null);
 });
 
 test("parseAdminNotifications keeps who got what, and the traveller and place when there are some", () => {

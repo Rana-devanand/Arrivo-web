@@ -69,7 +69,7 @@ const columns: readonly Column<AdminUserRow>[] = [
         <p className="font-semibold tabular-nums">{u.total}</p>
         {u.total > 0 ? (
           <p className="text-muted-foreground">
-            {[u.completed && `${u.completed} arrived`, u.active && `${u.active} in progress`, u.overdue && `${u.overdue} late`, u.cancelled && `${u.cancelled} ended`].filter(Boolean).join(" · ")}
+            {[u.completed && `${u.completed} completed`, u.active && `${u.active} in progress`, u.overdue && `${u.overdue} late`, u.cancelled && `${u.cancelled} ended`].filter(Boolean).join(" · ")}
           </p>
         ) : null}
       </div>
@@ -91,6 +91,10 @@ export function AdminUsers() {
 function Users() {
   const users = useAccountResource("/admin/users", parseAdminUsers);
   const activity = useAccountResource("/admin/journey-activity", parseAdminActivity);
+  const refresh = () => {
+    users.refresh();
+    activity.refresh();
+  };
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -152,7 +156,7 @@ function Users() {
                 </>
               }
             />
-            {opened ? <AdminUserJourneys user={opened} activity={journeys} onClose={() => setOpenId(null)} /> : null}
+            {opened ? <AdminUserJourneys user={opened} activity={journeys} onChanged={refresh} onClose={() => setOpenId(null)} /> : null}
           </div>
         );
       }}

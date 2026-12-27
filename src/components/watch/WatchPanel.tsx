@@ -43,6 +43,7 @@ const TONES = {
 function badge(data: WatchData, freshness: Freshness): Badge {
   switch (data.status) {
     case "completed":
+      if (!data.arrivedAt) return { label: "Ended", icon: "close", tone: TONES.quiet };
       return { label: "Arrived", icon: "check", tone: TONES.good };
     case "cancelled":
       return { label: "Ended", icon: "close", tone: TONES.quiet };
@@ -138,6 +139,9 @@ export function WatchPanel({ data, freshness, age, now, reconnecting, position, 
         ) : null}
         {data.status === "completed" && data.arrivedAt ? (
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">Arrived at {formatWhen(data.arrivedAt, now)}.</p>
+        ) : null}
+        {data.status === "completed" && !data.arrivedAt ? (
+          <p className="mt-2 text-sm text-muted-foreground sm:text-base">Arrivo closed this journey. {data.travellerName} did not confirm arriving, so check with them.</p>
         ) : null}
         {reconnecting ? (
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">Having trouble reaching Arrivo. Showing the last update and trying again.</p>
